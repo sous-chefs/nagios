@@ -35,11 +35,13 @@ class Nagios
     end
 
     def merge!(obj)
-      merge_members(obj)
+      merge_members!(obj)
       merge_attributes(obj)
     end
 
     def merge_members!(obj)
+      obj.not_modifiers.each { |key, modifiers| @not_modifiers[key].merge!(modifiers) }
+      @add_modifiers.merge!(obj.add_modifiers)
       merge_members(obj)
     end
 
@@ -55,6 +57,10 @@ class Nagios
     def use
       default_template
     end
+
+    protected
+
+    attr_reader :add_modifiers
 
     private
 
@@ -188,9 +194,9 @@ class Nagios
       case option
       when String
         members = object == Nagios::Command ? [option] : option.split(',')
-        members.map!(&:strip)
+        members = members.map(&:strip).reject(&:empty?)
       when Array
-        members = option
+        members = option.map(&:strip).reject(&:empty?)
       else
         Chef::Log.fatal("Nagios fail: Use an Array or comma seperated String for option: #{option} within #{self.class}")
         raise 'Use an Array or comma seperated String for option'
@@ -288,11 +294,13 @@ class Nagios
     end
 
     def update_members(hash, option, object, remote = false)
-      return if blank?(hash) || hash[option].nil?
+      return if blank?(hash)
+      value = hash[option]
+      value = hash[option.to_sym] if value.nil? && hash.is_a?(Hash)
+      return if value.nil?
       # Read the value out rather than rewriting hash[option] in place: hash may be
       # a Chef::DataBagItem or an immutable node attribute (ImmutableMash), neither
       # of which can be safely mutated.
-      value = hash[option]
       if value.is_a?(String) && value.to_s.start_with?('+')
         @add_modifiers[option] = '+'
         value = value[1..-1]
@@ -300,7 +308,8 @@ class Nagios
       get_members(value, object).each do |member|
         if member.start_with?('!')
           member = member[1..-1]
-          @not_modifiers[option][member] = '!'
+          key = object == Nagios::Host ? hostname(member) : member
+          @not_modifiers[option][key] = '!'
         end
         n = Nagios.instance.find(object.new(member))
         push(n)
@@ -309,8 +318,11 @@ class Nagios
     end
 
     def update_dependency_members(hash, option, object)
-      return if blank?(hash) || hash[option].nil?
-      get_members(hash[option], object).each do |member|
+      return if blank?(hash)
+      value = hash[option]
+      value = hash[option.to_sym] if value.nil? && hash.is_a?(Hash)
+      return if value.nil?
+      get_members(value, object).each do |member|
         push_dependency(Nagios.instance.find(object.new(member)))
       end
     end

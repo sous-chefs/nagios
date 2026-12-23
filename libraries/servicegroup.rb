@@ -28,6 +28,7 @@ class Nagios
   #
   class Servicegroup < Nagios::Base
     attr_reader   :servicegroup_name,
+                  :member_pairs,
                   :members,
                   :servicegroup_members
 
@@ -38,6 +39,7 @@ class Nagios
 
     def initialize(servicegroup_name)
       @servicegroup_name = servicegroup_name
+      @member_pairs = []
       @members = {}
       @servicegroup_members = {}
       super()
@@ -50,12 +52,19 @@ class Nagios
     def import(hash)
       update_options(hash)
       update_members(hash, 'members', Nagios::Service, true)
-      update_members(hash, 'servicegroup_members', Nagios::Servicegroup, true)
+      update_members(hash, 'servicegroup_members', Nagios::Servicegroup)
     end
 
     def members_list
-      result = lookup_hostgroup_members
-      result.join(',')
+      @member_pairs.sort.flatten.join(',')
+    end
+
+    def member_pairs=(pairs)
+      unless pairs.is_a?(Array) && pairs.all? { |pair| valid_pair?(pair) }
+        raise ArgumentError, 'member_pairs must contain [host, service] string pairs'
+      end
+
+      @member_pairs |= pairs.map { |host, service| [hostname(host.strip), service.strip] }
     end
 
     def push(obj)
@@ -73,12 +82,11 @@ class Nagios
       when Nagios::Service
         if @members.key?(obj.to_s)
           pop_object(obj, @members)
-          pop(self, obj)
+          obj.pop(self)
         end
       when Nagios::Servicegroup
         if @servicegroup_members.key?(obj.to_s)
           pop_object(obj, @servicegroup_members)
-          pop(self, obj)
         end
       end
     end
@@ -109,36 +117,15 @@ class Nagios
       }
     end
 
-    def convert_hostgroup_hash(hash)
-      result = []
-      hash.sort.to_h.each do |group_name, group_members|
-        group_members.sort.each do |member|
-          result << member
-          result << group_name
-        end
-      end
-      result
-    end
-
-    def lookup_hostgroup_members
-      hostgroup_hash = {}
-      @members.each do |service_name, service_obj|
-        hostgroup_array = []
-        service_obj.hostgroups.each do |hostgroup_name, hostgroup_obj|
-          if service_obj.not_modifiers['hostgroup_name'][hostgroup_name] != '!'
-            hostgroup_array += hostgroup_obj.members.keys
-          else
-            hostgroup_array -= hostgroup_obj.members.keys
-          end
-        end
-        hostgroup_hash[service_name] = hostgroup_array
-      end
-      convert_hostgroup_hash(hostgroup_hash)
+    def valid_pair?(pair)
+      pair.is_a?(Array) && pair.size == 2 &&
+        pair.all? { |entry| entry.is_a?(String) && !entry.strip.empty? && !entry.match?(/[,\r\n]/) }
     end
 
     def merge_members(obj)
-      obj.members.each { |m| push(m) }
-      obj.servicegroup_members.each { |m| push(m) }
+      self.member_pairs = obj.member_pairs
+      obj.members.each_value { |m| push(m) }
+      obj.servicegroup_members.each_value { |m| push(m) }
     end
   end
 end

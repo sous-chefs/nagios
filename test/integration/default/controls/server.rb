@@ -227,19 +227,18 @@ control 'nagios-config-10' do
   title 'servicegroups.cfg'
   desc 'Validate servicegroups.cfg file'
 
-  file_servicegroups = []
-  file_servicegroups << 'servicegroup_name.*servicegroup_a\n\s*members.*' \
-    'host_a_alt,service_a,host_a_alt,service_b,host_b,service_b,host_b,' \
-    'service_c'
-  file_servicegroups << 'servicegroup_name.*servicegroup_b\n\s*members.*' \
-    'host_b,service_c'
-  file_servicegroups << 'servicegroup_name.*selective_services\n\s*members\s*' \
-    '.*host_b,selective_service'
-
-  file_servicegroups.each do |line|
-    describe file("#{path_config_dir}/servicegroups.cfg") do
-      its('content') { should match line }
+  describe file("#{path_config_dir}/servicegroups.cfg") do
+    its(:content) { should_not match(/^\s*members\s+/) }
+    %w(servicegroup_a servicegroup_b selective_services).each do |group|
+      its(:content) { should match(/servicegroup_name\s+#{group}\s/) }
     end
+  end
+
+  describe file("#{path_config_dir}/services.cfg") do
+    its(:content) { should match(/service_description\s+service_a\s+[^}]*servicegroups\s+servicegroup_a\s/) }
+    its(:content) { should match(/service_description\s+service_b\s+[^}]*servicegroups\s+servicegroup_a\s/) }
+    its(:content) { should match(/service_description\s+service_c\s+[^}]*servicegroups\s+servicegroup_a,servicegroup_b\s/) }
+    its(:content) { should match(/service_description\s+selective_service\s+[^}]*servicegroups\s+selective_services\s/) }
   end
 end
 

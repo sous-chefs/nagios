@@ -51,3 +51,9 @@ nagios_service 'http-web01' do
   )
 end
 ```
+
+## Nested membership
+
+Use `hostgroup_members`, `contactgroup_members` and `servicegroup_members` on the parent group only.
+The legacy `hostgroups_members` and `contactgroups_members` spellings still work.
+Membership options accept string or symbol keys, and arrays of names can include surrounding whitespace.

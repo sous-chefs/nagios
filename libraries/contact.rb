@@ -109,7 +109,7 @@ class Nagios
       when Nagios::Contactgroup
         if @contactgroups.key?(obj.to_s)
           pop_object(obj, @contactgroups)
-          pop(self, obj)
+          obj.pop(self)
         end
       when Nagios::Timeperiod
         @host_notification_period = nil if obj == @host_notification_period
@@ -117,7 +117,6 @@ class Nagios
       when Nagios::CustomOption
         if @custom_options.key?(obj.to_s)
           pop_object(obj, @custom_options)
-          pop(self, obj)
         end
       end
     end
@@ -224,7 +223,7 @@ class Nagios
     end
 
     def merge_members(obj)
-      obj.contactgroups.each { |m| push(m) }
+      obj.contactgroups.each_value { |m| push(m) }
       obj.custom_options.each_value { |m| push(m) }
     end
   end

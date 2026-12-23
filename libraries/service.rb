@@ -203,37 +203,32 @@ class Nagios
       when Nagios::Servicegroup
         if @servicegroups.key?(obj.to_s)
           pop_object(obj, @servicegroups)
-          pop(self, obj)
+          obj.pop(self)
         end
       when Nagios::Hostgroup
         if @hostgroups.key?(obj.to_s)
           pop_object(obj, @hostgroups)
-          pop(self, obj)
         end
       when Nagios::Host
         if @hosts.key?(obj.to_s)
           pop_object(obj, @hosts)
-          pop(self, obj)
         end
       when Nagios::Contact
         if @contacts.key?(obj.to_s)
           pop_object(obj, @contacts)
-          pop(self, obj)
         end
       when Nagios::Contactgroup
         if @contact_groups.key?(obj.to_s)
           pop_object(obj, @contact_groups)
-          pop(self, obj)
         end
       when Nagios::Command
         @check_command = nil if @check_command == obj
       when Nagios::Timeperiod
-        @check_period = nil if @check_command == obj
-        @notification_period = nil if @check_command == obj
+        @check_period = nil if @check_period == obj
+        @notification_period = nil if @notification_period == obj
       when Nagios::CustomOption
         if @custom_options.key?(obj.to_s)
           pop_object(obj, @custom_options)
-          pop(self, obj)
         end
       end
     end
@@ -440,11 +435,11 @@ class Nagios
     end
 
     def merge_members(obj)
-      obj.contacts.each { |m| push(m) }
-      obj.host_name.each { |m| push(m) }
-      obj.servicegroups.each { |m| push(m) }
-      obj.hostgroup_name.each { |m| push(m) }
-      obj.contact_groups.each { |m| push(m) }
+      obj.contacts.each_value { |m| push(m) }
+      obj.host_name.each_value { |m| push(m) }
+      obj.servicegroups.each_value { |m| push(m) }
+      obj.hostgroup_name.each_value { |m| push(m) }
+      obj.contact_groups.each_value { |m| push(m) }
       obj.custom_options.each_value { |m| push(m) }
     end
   end
