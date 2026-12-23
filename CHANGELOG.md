@@ -5,6 +5,13 @@ This file is used to list changes made in each version of the nagios cookbook.
 Standardise files with files in sous-chefs/repo-management
 Standardise files with files in sous-chefs/repo-management
 
+## [14.0.1](https://github.com/sous-chefs/nagios/compare/v14.0.0...v14.0.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* preserve Nagios service membership and host exclusions ([#718](https://github.com/sous-chefs/nagios/issues/718)) ([c9a9d28](https://github.com/sous-chefs/nagios/commit/c9a9d28fb6dde64efbe3934056e6afeb7fc6ac4f))
+
 ## [14.0.0](https://github.com/sous-chefs/nagios/compare/v13.0.2...v14.0.0) (2026-07-28)
 
 
