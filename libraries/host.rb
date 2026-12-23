@@ -402,10 +402,10 @@ class Nagios
     end
 
     def merge_members(obj)
-      obj.parents.each { |m| push(m) }
-      obj.contacts.each { |m| push(m) }
-      obj.contact_groups.each { |m| push(m) }
-      obj.hostgroups.each { |m| push(m) }
+      obj.parents.each_value { |m| push(m) }
+      obj.contacts.each_value { |m| push(m) }
+      obj.contact_groups.each_value { |m| push(m) }
+      obj.hostgroups.each_value { |m| push(m) }
       obj.custom_options.each_value { |m| push(m) }
     end
   end

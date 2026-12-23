@@ -55,7 +55,8 @@ class Nagios
     def import(hash)
       update_options(hash)
       update_members(hash, 'members', Nagios::Contact, true)
-      update_members(hash, 'contactgroups_members', Nagios::Contactgroup, true)
+      update_members(hash, 'contactgroup_members', Nagios::Contactgroup)
+      update_members(hash, 'contactgroups_members', Nagios::Contactgroup)
     end
 
     def members_list
@@ -77,12 +78,11 @@ class Nagios
       when Nagios::Contact
         if @members.key?(obj.to_s)
           pop_object(obj, @members)
-          pop(self, obj)
+          obj.pop(self)
         end
       when Nagios::Contactgroup
         if @contactgroup_members.key?(obj.to_s)
           pop_object(obj, @contactgroup_members)
-          pop(self, obj)
         end
       end
     end
@@ -106,8 +106,8 @@ class Nagios
     end
 
     def merge_members(obj)
-      obj.members.each { |m| push(m) }
-      obj.contactgroup_members.each { |m| push(m) }
+      obj.members.each_value { |m| push(m) }
+      obj.contactgroup_members.each_value { |m| push(m) }
     end
   end
 end

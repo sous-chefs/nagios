@@ -54,7 +54,8 @@ class Nagios
     def import(hash)
       update_options(hash)
       update_members(hash, 'members', Nagios::Host, true)
-      update_members(hash, 'hostgroups_members', Nagios::Hostgroup, true)
+      update_members(hash, 'hostgroup_members', Nagios::Hostgroup)
+      update_members(hash, 'hostgroups_members', Nagios::Hostgroup)
     end
 
     def members_list
@@ -76,12 +77,11 @@ class Nagios
       when Nagios::Host
         if @members.key?(obj.to_s)
           pop_object(obj, @members)
-          obj.pop(obj)
+          obj.pop(self)
         end
       when Nagios::Hostgroup
         if @hostgroup_members.key?(obj.to_s)
           pop_object(obj, @hostgroup_members)
-          obj.pop(obj)
         end
       end
     end
@@ -112,8 +112,8 @@ class Nagios
     end
 
     def merge_members(obj)
-      obj.members.each { |m| push(m) }
-      obj.hostgroup_members.each { |m| push(m) }
+      obj.members.each_value { |m| push(m) }
+      obj.hostgroup_members.each_value { |m| push(m) }
     end
   end
 end

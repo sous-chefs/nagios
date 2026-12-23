@@ -88,9 +88,17 @@ describe file("#{path_config_dir}/hostgroups.cfg") do
 end
 
 describe file("#{path_config_dir}/servicegroups.cfg") do
-  its(:content) { should match "servicegroup_name.*servicegroup_a\n\s*members.*host_a_alt,service_a,host_a_alt,service_b,host_b_alt,service_b,host_b_alt,service_c" }
-  its(:content) { should match "servicegroup_name.*servicegroup_b\n\s*members.*host_b_alt,service_c" }
-  its(:content) { should match "servicegroup_name.*selective_services\n\s*members\s*host_a_alt,selective_service,host_b_alt,selective_service" }
+  its(:content) { should_not match(/^\s*members\s+/) }
+  %w(servicegroup_a servicegroup_b selective_services).each do |group|
+    its(:content) { should match(/servicegroup_name\s+#{group}\s/) }
+  end
+end
+
+describe file("#{path_config_dir}/services.cfg") do
+  its(:content) { should match(/service_description\s+service_a\s+[^}]*servicegroups\s+servicegroup_a\s/) }
+  its(:content) { should match(/service_description\s+service_b\s+[^}]*servicegroups\s+servicegroup_a\s/) }
+  its(:content) { should match(/service_description\s+service_c\s+[^}]*servicegroups\s+servicegroup_a,servicegroup_b\s/) }
+  its(:content) { should match(/service_description\s+selective_service\s+[^}]*servicegroups\s+selective_services\s/) }
 end
 
 describe file("#{path_config_dir}/templates.cfg") do
