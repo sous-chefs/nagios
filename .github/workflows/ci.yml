@@ -24,6 +24,8 @@ jobs:
 
   integration:
     needs: lint-unit
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -57,10 +59,20 @@ jobs:
         uses: sous-chefs/.github/.github/actions/install-workstation@v9.0.4
 
       - name: Dokken
-        uses: actionshub/test-kitchen@3.0.0
+        shell: bash
         env:
           CHEF_LICENSE: accept-no-persist
           KITCHEN_LOCAL_YAML: kitchen.dokken.yml
-        with:
-          suite: ${{ matrix.suite }}
-          os: ${{ matrix.os }}
+          INSTANCE: ${{ matrix.suite }}-${{ matrix.os }}
+        run: |
+          set -eo pipefail
+          log="$RUNNER_TEMP/kitchen-test.log"
+          if kitchen test "$INSTANCE" 2>&1 | tee "$log"; then
+            exit 0
+          fi
+          # Dokken can fail before converge when the base image was not pulled.
+          image=$(sed -nE 's/.*Failed to complete #create action: .*No such image: (dokken\/[a-z0-9.-]+:latest)".*/\1/p' "$log")
+          [[ "$image" =~ ^dokken/[a-z0-9.-]+:latest$ ]]
+          echo "::warning::Dokken base image missing. Pulling $image before one retry."
+          docker pull "$image"
+          kitchen test "$INSTANCE"
